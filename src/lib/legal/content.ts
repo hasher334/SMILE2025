@@ -87,8 +87,9 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     paragraphs: [],
     items: [
       "Settings you choose. Stored on your device. Likes and bookmarks in demo mode are kept in memory only and clear when the page reloads.",
-      "The text of a claim you are checking, up to 500 characters, and the title and excerpts of sources retrieved for it.",
-      "When Instagram sign-in is enabled: the identifier of the account you connect and its access token, stored encrypted on our server, plus the Instagram content your granted permissions allow us to read.",
+      "The text of a claim you are checking, up to 500 characters. We store the title and link of each source retrieved for a claim, but not its excerpt.",
+      "When you connect an Instagram professional account: the account's numeric identifier and username, and an access token. The token is encrypted on our server. We request only the permissions you grant on Instagram's sign-in page.",
+      "A sign-in cookie for VerifEye. It holds a random value that is httpOnly, and we store only a hash of it.",
       "Basic request information needed to run the service and prevent abuse, such as IP address and request times.",
     ],
   },
@@ -108,13 +109,15 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     title: "How long we keep data",
     paragraphs: [
-      "Cached assessments expire after one day for time-sensitive claims and after thirty days for other claims. Instagram access tokens will be deleted when you disconnect the account. The disconnect control is not built yet.",
+      "Cached assessments expire after one day for time-sensitive claims and after thirty days for other claims. Sign-in sessions last thirty days.",
+      "When you choose Disconnect and delete my data in Settings, we delete your stored access token, your sign-in sessions and your settings. Disconnecting does not remove VerifEye from your Instagram account. Remove VerifEye from your account's connected apps on Instagram to revoke its access.",
     ],
   },
   {
     title: "Your choices and deleting your data",
     paragraphs: [
-      "You can turn verification off at any time in Settings. To delete your data, contact us at the address below. In-app account deletion will be added before launch.",
+      "You can turn verification off, sign out, or disconnect your Instagram account at any time in Settings. Disconnecting deletes the data described above.",
+      "For any other request about your data, contact us at the address below.",
       CONTACT_PLACEHOLDER,
     ],
   },

@@ -212,6 +212,13 @@ button.chip:hover { border-color: var(--muted); }
 .btn-primary { background: var(--accent); color: #fff; }
 .btn-secondary { background: var(--surface); color: var(--fg); border-color: var(--border); }
 .btn-secondary:disabled { color: var(--muted); cursor: not-allowed; }
+.btn-danger {
+  display: inline-flex; align-items: center; justify-content: center; border-radius: 10px;
+  padding: 10px 14px; font-weight: 600; cursor: pointer; border: 1px solid #b42318;
+  background: transparent; color: #b42318;
+}
+.btn-danger:disabled { opacity: 0.5; cursor: not-allowed; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .field input {
   width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
   background: var(--surface); color: var(--fg);

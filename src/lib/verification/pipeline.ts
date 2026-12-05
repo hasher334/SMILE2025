@@ -55,7 +55,8 @@ export async function verifyClaim(claim: Claim, mode: VerificationMode, deps: Pi
 
   // Level 1 - instant recognition
   const key = claimKey(text);
-  const cached = await deps.store.get(key);
+  // A failing cache must not fail verification: treat a read error as a miss.
+  const cached = await deps.store.get(key).catch(() => null);
   if (cached && isUsable(cached, now)) {
     return { ...cached.assessment, ...base, fromCache: true, level: 1 };
   }
@@ -215,7 +216,8 @@ async function persistAndReturn(
   const expiresAt = new Date(now.getTime() + ttlForClaim(base.claimText)).toISOString();
   const assessment = completeAssessment(base, { ...c, expiresAt });
   const record: CachedRecord = { assessment, storedAt: now.toISOString(), expiresAt };
-  await store.put(key, record);
+  // A failed write only means the next request re-checks the claim.
+  await store.put(key, record).catch(() => undefined);
   return assessment;
 }
 

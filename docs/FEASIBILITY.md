@@ -26,8 +26,8 @@ Legend: **supported** = official route exists for this use. **restricted** = off
 
 | Capability | Status | Route or reason | What the build does |
 |---|---|---|---|
-| Sign in with Instagram (professional accounts) | restricted | Business Login for Instagram, user signs in on Instagram's own page | Builds the authorisation URL with a CSRF `state`. Token exchange is not implemented. |
-| Collect passwords, session cookies or tokens from the Instagram site | **prohibited** | Not permitted | Not implemented. A test scans `src/` for cookie, session and password-field code. |
+| Sign in with Instagram (professional accounts) | restricted | Business Login for Instagram, user signs in on Instagram's own page | Builds the authorisation URL with a CSRF `state`, exchanges the code on the server and stores the token encrypted. Not yet run against a live Meta app. |
+| Collect passwords, session cookies or tokens from the Instagram site | **prohibited** | Not permitted | Not implemented. A test scans `src/` for browser cookie, session-id and password-field code. VerifEye's own sign-in cookie holds a random token, and only its hash is stored. |
 | Own professional account's posts, Reels, Stories | restricted | Instagram API with Instagram Login | Demo content only. |
 | Personalised home feed, following feed | unavailable | No official API | Demo feed only. |
 | Recommended content, Explore | unavailable | No official API | Demo grid only. |
@@ -50,7 +50,7 @@ Legend: **supported** = official route exists for this use. **restricted** = off
 ## Items to verify before launch
 
 - Current Meta App Review requirements and data-use policy for each restricted scope.
-- Exact Business Login authorisation and token endpoints (the build uses the documented authorisation host; token exchange is unimplemented).
+- Exact Business Login token endpoint parameters. The build uses the documented authorisation and token hosts. The code-exchange form and the long-lived exchange were written from search results and not checked against Meta's live reference.
 - oEmbed Read response schema.
 - Current messaging window, tag and error-code rules.
 - Rate limits for the messaging and media endpoints.

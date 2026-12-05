@@ -1,6 +1,6 @@
 # Publishing checklist
 
-Status: **not ready to publish.** The app runs in demo mode. It has no live Instagram data, no token exchange, no persistent store, no configured AI or evidence providers, and its legal text is a draft. The steps below are in the order they usually have to happen.
+Status: **not ready to publish.** The app runs in demo mode. The Instagram sign-in flow is built but has not been run against a Meta app. No live Instagram content is shown, no AI or evidence providers are configured, and its legal text is a draft. The steps below are in the order they usually have to happen.
 
 Meta's current App Review and Platform Terms could not be opened from the build environment. Check them directly at developers.facebook.com before you rely on anything here.
 
@@ -31,6 +31,7 @@ Meta's current App Review and Platform Terms could not be opened from the build 
 - Create an app with the Instagram use case and enable **Business Login for Instagram**.
 - Register the production redirect URI: `https://<your-domain>/api/instagram/callback`.
 - Add the privacy policy, terms and data-deletion URLs, an app icon and a category.
+- Put the app secret in `INSTAGRAM_CLIENT_SECRET`. Generate `INSTAGRAM_TOKEN_ENCRYPTION_KEY` with `openssl rand -base64 32`, use a different key for each environment, and keep it in your secret store. If it is lost, every stored token becomes unreadable and users must reconnect.
 - Create test professional accounts for App Review.
 - Choose the permissions to request:
   - `instagram_business_basic`: needed for the core feature.
@@ -40,18 +41,17 @@ Meta's current App Review and Platform Terms could not be opened from the build 
 ## 5. App Review (you, with our help on screencasts)
 
 - For each permission, submit a written use case, a screencast of the feature working end to end with a real professional account, and test instructions for the reviewer.
-- **Reviewers need a working sign-in.** The callback currently returns "not implemented", so a reviewer would fail at the first step. Token exchange has to be built first (section 6).
+- **Reviewers need a working sign-in.** The flow is built, but it has not yet been run against your Meta app. Run it end to end with a test professional account before you submit, and record the screencast from that run.
 - Demo data cannot pass review for permissions that read live data.
 - Meta can reject a submission or ask for changes. Plan for at least one round.
 
 ## 6. Engineering still needed (us)
 
-- Instagram token exchange on the callback. Validate the state, keep the app secret on the server, and handle errors.
-- Encrypted token storage in the `instagram_connections` table. Disconnect and account deletion must remove tokens.
+- Confirm Meta's code-exchange and long-lived token parameters against the live Business Login reference, then run one real sign-in end to end. The build was written without that check.
 - Live reads of connected accounts' posts, Reels and Stories where the permissions allow it. Respect the copyright and download settings.
 - Business Discovery adapter for public accounts named by the user, behind a feature flag.
-- A persistent claim store in Supabase to replace the in-memory cache, plus pgvector near-match reuse.
-- In-app account deletion and data export. Settings that sync to the account.
+- pgvector near-match reuse. The Supabase claim store is built. Embeddings and their model are not chosen yet.
+- Data export. Account deletion is built (Settings, Disconnect and delete my data). Other settings are still stored on the device only.
 - Webhook signature verification, if messaging or notifications ship.
 - Rate limiting shared across instances. The current limiter is in memory.
 - A challenge workflow for assessments. The button is disabled.
@@ -61,7 +61,7 @@ Meta's current App Review and Platform Terms could not be opened from the build 
 ## 7. Configuration and secrets (you)
 
 - Enter the values from `.env.example` in the host's secret store, never in git: AI provider key and model, evidence keys, Instagram client ID and redirect URI, Supabase URL and service key.
-- Apply `supabase/migrations/0001_init.sql` to staging first, then production.
+- Run `scripts/check-migration.sh` against a local PostgreSQL with pgvector, then apply `supabase/migrations/0001_init.sql` to staging first, then production.
 - Check that the AI and evidence providers' terms allow the storage and caching the pipeline performs.
 
 ## 8. Before going live

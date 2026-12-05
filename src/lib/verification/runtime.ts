@@ -1,18 +1,15 @@
 import { aiProviderFromEnv } from "./ai";
-import { MemoryClaimStore, type ClaimStore } from "./cache";
 import { evidenceProviderFromEnv } from "./evidence";
 import type { PipelineDeps } from "./pipeline";
+import { storesFromEnv } from "@/lib/server/stores";
 
 /**
- * Server-side wiring. Reads environment variables once per process. No API key ever reaches
- * the browser: this module is imported only by route handlers.
+ * Server-side wiring for verification. The claim cache is Supabase when configured, otherwise in
+ * memory. No API key reaches the browser: this module is imported only by route handlers.
  */
-let store: ClaimStore | null = null;
-
 export function getPipelineDeps(env: NodeJS.ProcessEnv = process.env): PipelineDeps {
-  if (!store) store = new MemoryClaimStore();
   return {
-    store,
+    store: storesFromEnv(env).claims,
     ai: aiProviderFromEnv(env),
     evidence: evidenceProviderFromEnv(env),
     useAiScreening: env.VERIFEYE_AI_SCREENING === "1",

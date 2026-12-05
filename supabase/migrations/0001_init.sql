@@ -1,13 +1,18 @@
--- VerifEye initial schema (Supabase / PostgreSQL with pgvector).
+-- VerifEye schema (Supabase / PostgreSQL with pgvector).
 -- Principles:
---   * Row Level Security is on for every table. Clients get only what a policy grants.
+--   * Identity is the Instagram professional account id (ig_user_id), set by the server after
+--     Business Login. Supabase Auth is not used, so nothing here depends on auth.users.
+--   * Row Level Security is on for every table and no policies are defined. Only the server,
+--     using the service role key, reads or writes. anon and authenticated get no privileges.
 --   * Pending verification results are never stored (the classification check excludes them).
 --   * A definitive verdict must reference at least one source URL (database-level invariant).
---   * Instagram tokens are stored encrypted by the application; clients have no access.
+--   * Instagram access tokens are encrypted by the application (AES-256-GCM) before insert.
+--   * Session cookies are random tokens. Only their SHA-256 hash is stored.
 
 create extension if not exists vector;
 
--- Global claim intelligence store (Level 1 cache and reuse).
+-- Global claim intelligence store (Level 1 cache and reuse). Stores titles and links, never
+-- source excerpts.
 create table if not exists public.claims (
   id                  uuid primary key default gen_random_uuid(),
   claim_key           text not null unique,            -- sha256 of the normalised claim
@@ -20,6 +25,8 @@ create table if not exists public.claims (
   explanation         text not null,
   evidence            jsonb not null default '[]'::jsonb,
   source_urls         text[] not null default '{}',
+  limitations         text[] not null default '{}',
+  pipeline_level      smallint not null check (pipeline_level between 1 and 4),
   geographic_context  text,
   relevant_dates      jsonb not null default '{}'::jsonb,
   research_timestamp  timestamptz not null,
@@ -35,55 +42,62 @@ create table if not exists public.claims (
 create index if not exists claims_embedding_hnsw on public.claims using hnsw (embedding vector_cosine_ops);
 create index if not exists claims_expires_at on public.claims (expires_at);
 
-alter table public.claims enable row level security;
--- No policies: only the server (service role) reads or writes claims.
+-- Connected professional Instagram accounts. This table is the identity for the whole app.
+-- Personal accounts are rejected by the application and cannot be inserted (account_type check).
+create table if not exists public.instagram_connections (
+  ig_user_id       text primary key check (char_length(ig_user_id) between 1 and 40),
+  username         text not null,
+  account_type     text not null check (account_type in ('BUSINESS', 'MEDIA_CREATOR')),
+  encrypted_token  bytea not null,
+  scopes           text[] not null default '{}',
+  token_issued_at  timestamptz not null,
+  token_expires_at timestamptz not null,
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now(),
+  revoked_at       timestamptz
+);
 
--- Per-user consumer settings. Owners only.
+-- Sign-in sessions. Deleting a connection deletes its sessions.
+create table if not exists public.sessions (
+  token_hash  text primary key check (char_length(token_hash) = 64),   -- SHA-256 hex of the cookie value
+  ig_user_id  text not null references public.instagram_connections (ig_user_id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  expires_at  timestamptz not null
+);
+
+create index if not exists sessions_ig_user_id on public.sessions (ig_user_id);
+create index if not exists sessions_expires_at on public.sessions (expires_at);
+
+-- Per-account consumer settings. Deleting a connection deletes these.
 create table if not exists public.user_settings (
-  user_id              uuid primary key references auth.users (id) on delete cascade,
+  ig_user_id           text primary key references public.instagram_connections (ig_user_id) on delete cascade,
   verification_enabled boolean not null default true,
   mode                 text not null default 'passive' check (mode in ('passive', 'enhanced', 'research')),
   categories           text[] not null default array['news', 'health', 'finance', 'science', 'other'],
   updated_at           timestamptz not null default now()
 );
 
-alter table public.user_settings enable row level security;
-create policy "settings: owner can read" on public.user_settings
-  for select using (auth.uid() = user_id);
-create policy "settings: owner can insert" on public.user_settings
-  for insert with check (auth.uid() = user_id);
-create policy "settings: owner can update" on public.user_settings
-  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "settings: owner can delete" on public.user_settings
-  for delete using (auth.uid() = user_id);
-
--- Connected Instagram accounts. Tokens are encrypted by the application before insert.
--- No client policies: only the server can read or write this table.
-create table if not exists public.instagram_connections (
-  user_id          uuid primary key references auth.users (id) on delete cascade,
-  ig_user_id       text not null,
-  encrypted_token  bytea not null,
-  scopes           text[] not null,
-  token_expires_at timestamptz,
-  created_at       timestamptz not null default now(),
-  revoked_at       timestamptz
-);
-
-alter table public.instagram_connections enable row level security;
-
 -- Audit log. Records actions and identifiers only, never content or tokens.
+-- Rows keep their action after the account is deleted; the link to the account is removed.
 create table if not exists public.audit_log (
-  id         bigint generated always as identity primary key,
-  user_id    uuid references auth.users (id) on delete set null,
-  action     text not null,
-  meta       jsonb not null default '{}'::jsonb,
-  created_at timestamptz not null default now()
+  id          bigint generated always as identity primary key,
+  ig_user_id  text references public.instagram_connections (ig_user_id) on delete set null,
+  action      text not null check (char_length(action) between 1 and 64),
+  meta        jsonb not null default '{}'::jsonb,
+  created_at  timestamptz not null default now()
 );
 
-alter table public.audit_log enable row level security;
--- No policies: server-side only.
+alter table public.claims               enable row level security;
+alter table public.instagram_connections enable row level security;
+alter table public.sessions             enable row level security;
+alter table public.user_settings        enable row level security;
+alter table public.audit_log            enable row level security;
+-- No policies on purpose: only the service role (server) has access.
 
--- Account deletion: deleting the auth user removes settings and connections (cascade)
--- and detaches audit rows (set null). Claim rows are shared across users, so they are not
--- tied to an account. Before storing any claim text, check it for personal data; the
--- application must not persist third-party media or personal information without authorisation.
+revoke all on public.claims, public.instagram_connections, public.sessions,
+              public.user_settings, public.audit_log
+  from anon, authenticated;
+
+-- Claim rows are shared across users and are not tied to an account. Before storing any claim
+-- text, check it for personal data. The application must not persist third-party media or
+-- personal information without authorisation.

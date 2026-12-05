@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CATEGORIES, type Category } from "@/lib/demo/content";
+import { AccountCard } from "@/components/account-card";
 import { DEFAULT_SETTINGS, useSettings } from "@/components/settings-context";
 import { FEASIBILITY, type FeatureStatus } from "@/lib/instagram/features";
 import type { VerificationMode } from "@/lib/verification/types";
@@ -100,6 +101,8 @@ export default function SettingsPage() {
           </div>
         </fieldset>
       </div>
+
+      <AccountCard signInConfigured={status ? status.instagram.configured : null} />
 
       <div className="card">
         <h2 className="section-title">Providers on this deployment</h2>

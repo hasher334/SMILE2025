@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useSettings } from "./settings-context";
+import { SiteFooter } from "./site-footer";
 import { BellIcon, ExploreIcon, HomeIcon, MessageIcon, ProfileIcon, ReelsIcon, SearchIcon, SettingsIcon, ShieldIcon } from "./icons";
 
 const NAV = [
@@ -82,6 +83,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <main className="content">{children}</main>
+        <SiteFooter />
       </div>
 
       <nav className="bottom-nav" aria-label="Primary">

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { Assessment } from "@/lib/verification/types";
 import { CloseIcon } from "./icons";
 import { CLASSIFICATION_LABEL } from "./ui";
+import { AI_NOTE } from "@/lib/legal/content";
 
 /**
  * Evidence panel. Shows the claim, the explanation, real retrieved sources and the limits of the
@@ -95,6 +96,8 @@ export function EvidencePanel({ assessment, onClose }: { assessment: Assessment;
               }`
             : "Not yet researched."}
         </footer>
+
+        <p className="fineprint ai-note">{AI_NOTE}</p>
 
         <button type="button" className="btn-secondary" disabled>
           Challenge this assessment (review queue not built yet)

@@ -138,6 +138,16 @@ export default function SettingsPage() {
       </div>
 
       <div className="card">
+        <h2 className="section-title">Disclaimers and policies</h2>
+        <p className="fineprint">
+          VerifEye is not made by, affiliated with, or endorsed by Instagram or Meta Platforms, Inc. Assessments are AI-assisted and can be wrong.
+        </p>
+        <p>
+          <a href="/about">About and disclaimers</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
+        </p>
+      </div>
+
+      <div className="card">
         <h2 className="section-title">Local data</h2>
         <p className="fineprint">
           Resets the verification settings saved on this device. Likes and bookmarks in demo mode are kept in memory only and clear when the page reloads.

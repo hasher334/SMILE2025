@@ -86,6 +86,14 @@ docs/FEASIBILITY.md       Investigation findings and open items
 - **Scroll-aware work.** Only visible items are verified, and requests are aborted when an item scrolls away.
 - **No credential capture.** The code never asks for an Instagram password and never reads cookies or session ids (a test enforces this).
 
+## Disclaimers and legal text
+
+Every page shows the non-affiliation and AI-limitation disclaimers in its footer. Each assessment shows an AI note. `/about`, `/privacy` and `/terms` hold the disclaimers and policy text. That text is a draft until counsel reviews it. See `src/lib/legal/content.ts`.
+
+## Publishing
+
+`docs/PUBLISHING.md` lists what has to happen before the app can be published: accounts, legal review, the Meta app and App Review, the engineering still to be built, and configuration.
+
 ## Known gaps before any real launch
 
 - Instagram token exchange, token encryption and the connected-account flow.
